@@ -30,3 +30,29 @@
 .quota-mismatch { font-weight: 600; color: #805314; }
 
 .quota-forecast { margin-top: 1rem; padding: 1rem; border-left: 3px solid #6c8655; background: #f5f8f1; border-radius: 6px; overflow-wrap: anywhere; }
+
+.agent-overview { margin: 22px 0; }
+.agent-overview-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.agent-overview-heading h2 { font-size: 19px; margin-top: 7px; color: var(--ink); }
+.agent-overview-note { color: #68777e; font-size: 12px; line-height: 1.8; margin: 12px 0 17px; }
+.agent-overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.agent-summary { min-width: 0; border: 1px solid var(--border); background: #fff; border-radius: 12px; overflow: hidden; overflow-wrap: anywhere; }
+.agent-summary header { padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); background: #fafcfb; }
+.agent-summary h3 { font-size: 13px; color: var(--ink); letter-spacing: .6px; }
+.agent-summary h4 { font-size: 11px; font-weight: 600; color: #40565d; margin-bottom: 10px; }
+.agent-summary-period, .agent-summary-quota { padding: 18px; }
+.agent-summary-quota { border-top: 1px solid var(--border); }
+.agent-summary p { font-size: 11px; line-height: 1.8; color: #607078; margin-top: 7px; }
+.agent-state, .agent-risk { display: inline-block; font-size: 10px; line-height: 1.5; border-radius: 6px; padding: 4px 7px; background: #eef5f1; color: #376655; }
+.agent-state.uncertain, .agent-risk.uncertain, .agent-risk.neutral { background: #eff2f4; color: #58686e; }
+.agent-risk.warning { background: #fff0dc; color: #82551a; }
+.agent-summary .agent-period-value { font-size: 25px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; margin: 12px 0 7px; }
+.agent-period-value span { display: block; font-size: 10px; font-weight: 400; color: #617178; }
+.agent-summary .agent-observed-at { color: #718088; font-size: 10px; }
+.agent-quota-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.agent-quota-item { padding: 12px 0; border-top: 1px solid #edf0f2; font-size: 11px; }
+.agent-quota-item > strong { display: block; font-weight: 600; color: #40565d; margin-bottom: 7px; }
+.agent-summary .agent-remaining { font-size: 14px; font-weight: 600; color: var(--ink); }
+.agent-extra-windows summary { cursor: pointer; color: var(--teal); font-size: 11px; line-height: 1.7; }
+@media (max-width: 1190px) { .agent-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .agent-overview-grid { grid-template-columns: minmax(0, 1fr); } }

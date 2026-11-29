@@ -10,6 +10,8 @@ import type { Agent, UsagePeriod } from '../model/usage'
 import { UsageChart } from './UsageChart'
 import { UsageFilters } from './UsageFilters'
 import { QuotaPanel } from '../../quota/components/QuotaPanel'
+import { useQuota } from '../../quota/hooks/useQuota'
+import { AgentOverview } from '../../overview/components/AgentOverview'
 import { QuotaNotificationToggle } from '../../quota/components/QuotaNotificationToggle'
 import { QuotaHistoryPanel } from '../../quota/components/QuotaHistoryPanel'
 import { IdeQuotaToggle } from '../../quota/components/IdeQuotaToggle'
@@ -35,6 +37,7 @@ export function UsageDashboard() {
   const desktop = useDesktopBackend()
   const available = desktop.state.phase === 'ready'
   const query = useUsage({ ...period, ...(agent ? { provider: agent } : {}) }, autoRefresh, { enabled: available, generation: desktop.state.generation, refreshInBackground: !!desktop.bridge })
+  const quotaQuery = useQuota(agent || undefined, autoRefresh, { enabled: available, generation: desktop.state.generation, refreshInBackground: !!desktop.bridge })
   const rows = query.data?.usage ?? []
   const coverage = query.data?.coverage ?? []
   const pendingSessions = coverage.reduce((sum, item) => sum + item.pendingSessions, 0)
@@ -109,6 +112,9 @@ export function UsageDashboard() {
           <strong>Exact token counts are unavailable for {unavailableAgents.join(', ')}.</strong>
           <p>Token cards and the chart show only supported agents. This subtotal excludes those agents and is not a combined token total. Kiro reports credits separately; credits and context percentages are not converted into tokens.</p>
         </section>}
+        <AgentOverview selected={agent || undefined} now={now.getTime()}
+          usage={{ data: query.data, pending: query.isPending, failed: query.isError, enabled: available, updatedAt: query.dataUpdatedAt }}
+          quota={{ data: quotaQuery.data, pending: quotaQuery.isPending, failed: quotaQuery.isError, enabled: available }} />
         {!creditOnly && <section className="metric-grid" aria-label="Selected period observations" aria-busy={pending}>
           {cards.map(card => <article key={card.name} className={`metric-card ${card.featured ? 'featured' : ''}`}><div className="metric-label">{card.name}<card.icon size={17} aria-hidden="true" /></div>
             <div className={`metric-value ${pending ? 'skeleton metric-skeleton' : ''}`} title={formatTokens(card.value)}>{pending ? <span className="sr-only">Loading {card.name}</span> : formatTokens(card.value, true)}</div><p>{card.note}</p>
@@ -117,12 +123,12 @@ export function UsageDashboard() {
         {(creditOnly || coverage.some(item => item.provider === 'KIRO') || failures.some(item => item.provider === 'KIRO')) && <section className="metric-grid" aria-label="Kiro credit observations" aria-busy={pending}><article className={`metric-card ${creditOnly ? 'featured' : ''}`}><div className="metric-label">Observed Kiro credits</div><div className={`metric-value ${pending ? 'skeleton metric-skeleton' : ''}`} title={creditTotal ?? 'Unavailable'}>{pending ? <span className="sr-only">Loading recorded credits</span> : formatCredits(creditTotal)}</div><p>Recorded credits · separate from tokens and currency</p></article></section>}
         {hasData && !allFailed && !rows.length && <div className="empty-banner"><Database size={20} /><div><strong>{incomplete ? 'No observations available for this period yet' : 'No recorded usage in this period'}</strong><p>{incomplete ? 'Coverage is incomplete. Pending sessions or unavailable sources may contain usage for this period.' : 'Try another date range. An empty result does not establish zero account-wide usage.'}</p></div></div>}
         {desktop.bridge?.getQuotaNotifications && <QuotaNotificationToggle bridge={desktop.bridge} />}
-        <QuotaPanel provider={agent || undefined} autoRefresh={autoRefresh} now={now} runtime={{ enabled: available, generation: desktop.state.generation, refreshInBackground: !!desktop.bridge }} />
+        <QuotaPanel provider={agent || undefined} query={quotaQuery} enabled={available} now={now} />
         <QuotaHistoryPanel provider={agent || undefined} autoRefresh={autoRefresh} runtime={{ enabled: available, generation: desktop.state.generation, refreshInBackground: !!desktop.bridge }} />
         {!creditOnly && (query.data?.modelUsage?.length ?? 0) > 0 && <ModelUsageTable rows={query.data!.modelUsage!} />}
         {!creditOnly && !allFailed && <UsageChart points={points} pending={pending} />}
         {hasData && rows.length > 0 && <UsageTable rows={rows} creditOnly={creditOnly} />}
-        <section id="about" className="data-note"><ShieldCheck size={20} aria-hidden="true" /><div><h2>A clear view, with honest limits.</h2><p>Usage reflects locally recorded events in the selected time zone, not a complete account-wide total. Pending sessions can make coverage incomplete. A dash means unavailable, not zero. {creditOnly ? 'Credits reflect recorded session consumption, not your remaining balance or a currency amount.' : 'Cached tokens are part of input usage. Cost estimates and remaining quota are not available yet.'}</p></div></section>
+        <section id="about" className="data-note"><ShieldCheck size={20} aria-hidden="true" /><div><h2>A clear view, with honest limits.</h2><p>Usage reflects locally recorded events in the selected time zone, not a complete account-wide total. Pending sessions can make coverage incomplete. A dash means unavailable, not zero. {creditOnly ? 'Credits reflect recorded session consumption, not your remaining balance or a currency amount.' : 'Cached tokens are part of input usage. Account quota is reported separately; API cost calculations require confirmed billing context.'}</p></div></section>
         <footer className="page-footer"><span>LLM Meter Personal <span className="footer-dot">·</span> Built for your own workflow</span><span>{query.dataUpdatedAt > 0 ? `${allFailed ? 'Last failed collection' : failures.length ? 'Last partial collection' : 'Last successful collection'} ${new Date(query.dataUpdatedAt).toLocaleTimeString('en-US')}${stale ? ' · stale' : ''}` : 'No successful collection yet'}</span></footer>
       </div>
     </main>

@@ -6,11 +6,14 @@ export type QuotaAlert = Readonly<{ key: string; provider: ProviderQuota['provid
   message: string; observedAt: string; dedupUntil: number }>
 export const alertRank: Record<QuotaAlertKind, number> = { NEAR_LIMIT: 1, EXHAUSTION_FORECAST: 2, EXHAUSTED: 3 }
 export const creditUnits = (value: string) => { const [whole, fraction = ''] = value.split('.'); return BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, '0')) }
-export function creditIsRecent(quota: CreditQuota, allowance: CreditAllowance, observedAt: string, now: number) {
+export function creditObservationState(quota: CreditQuota, allowance: CreditAllowance, observedAt: string, now: number): 'recent' | 'stale' | 'expired' {
   const age = now - Date.parse(observedAt), today = new Date(now).toISOString().slice(0, 10)
-  return age >= -60_000 && age <= 300_000 && allowance.daysUntilExpiry !== 0
-    && !(allowance.kind === 'SUBSCRIPTION' && quota.renewalDate !== null && quota.renewalDate <= today)
-    && !(allowance.expiresOn !== null && allowance.expiresOn <= today)
+  if (allowance.daysUntilExpiry === 0 || allowance.kind === 'SUBSCRIPTION' && quota.renewalDate !== null && quota.renewalDate <= today
+    || allowance.expiresOn !== null && allowance.expiresOn <= today) return 'expired'
+  return age >= -60_000 && age <= 300_000 ? 'recent' : 'stale'
+}
+export function creditIsRecent(quota: CreditQuota, allowance: CreditAllowance, observedAt: string, now: number) {
+  return creditObservationState(quota, allowance, observedAt, now) === 'recent'
 }
 
 /** Classifies validated live quota only. Historical rows and transport failures are never alert inputs. */
