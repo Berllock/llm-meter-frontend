@@ -1,5 +1,6 @@
 import { spawn, execFile } from 'node:child_process'
-import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { copyFile, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -19,8 +20,21 @@ const target = join(backend, 'target')
 const jars = await Promise.all((await readdir(target)).filter(name => /^llm-meter-personal-.*\.jar$/.test(name) && !/-(sources|javadoc)\.jar$/.test(name)).map(async name => ({ name, time: (await stat(join(target, name))).mtimeMs })))
 jars.sort((a, b) => b.time - a.time)
 if (!jars[0]) throw new Error('The executable backend JAR was not found')
-await mkdir(join(root, 'resources/backend'), { recursive: true })
-await copyFile(join(target, jars[0].name), join(root, 'resources/backend/llm-meter-backend.jar'))
+const backendResources = join(root, 'resources/backend')
+await mkdir(backendResources, { recursive: true })
+
+async function replaceAtomically(destination, stage) {
+  const tempPath = join(dirname(destination), `.${randomUUID()}.tmp`)
+  try {
+    await stage(tempPath)
+    await rename(tempPath, destination)
+  } catch (error) {
+    await rm(tempPath, { force: true })
+    throw error
+  }
+}
+
+await replaceAtomically(join(backendResources, 'llm-meter-backend.jar'), tempPath => copyFile(join(target, jars[0].name), tempPath))
 
 // Machine-local development runtime locator; not a bundled Java runtime.
-await writeFile(join(root, 'resources/backend/java-runtime.json'), JSON.stringify(javaInfo), { mode: 0o600 })
+await replaceAtomically(join(backendResources, 'java-runtime.json'), tempPath => writeFile(tempPath, JSON.stringify(javaInfo), { mode: 0o600 }))
